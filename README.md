@@ -223,15 +223,17 @@ Linkspector is free and actively maintained. If it saves you time, or catches th
 
 (Optional) `${{ github.token }}` is used by default.
 
+On github.com, the action also passes this token to Linkspector as `GITHUB_TOKEN`. Linkspector uses it for requests to `github.com` and the GitHub API, which helps avoid HTTP 429 (Too Many Requests) errors. To use a different token for link checking, set the `GITHUB_TOKEN` environment variable on the step.
+
 ### `level`
 
 (Optional) Report level for reviewdog [info,warning,error].
-It's same as `-level` flag of reviewdog. Linkspector only reports errors, so if you change this value, you will not see any output.
+It's same as `-level` flag of reviewdog. With the `github-check` and `github-pr-check` reporters, it sets the outcome of the check when there are results to report: `error` fails the check, and `info` or `warning` makes it neutral. It doesn't change the severity of the results.
 
 ### `reporter`
 
 Reporter of reviewdog command [github-pr-check,github-pr-review,github-check].
-Default is `github-pr-check`.
+Default is `github-check`.
 `github-pr-review` can use Markdown and add a link to rule page in reviewdog reports.
 
 For more details, see [Reporters](https://github.com/reviewdog/reviewdog?tab=readme-ov-file#reporters).
@@ -263,7 +265,14 @@ Default is `false`.
 ### `config_file`
 
 (Optional) Path to your linkspector configuration file `.linkspector.yml`.
-For more details, see [Linkspector configuration](https://github.com/UmbrellaDocs/linkspector?tab=readme-ov-file#configuration).
+For the available options, see [Linkspector configuration](#linkspector-configuration).
+
+### `check_archived`
+
+(Optional) Report links to archived GitHub repositories as warnings [true,false].
+Default is `false`.
+
+To fail only on broken links and not on these warnings, set `reporter` to `github-pr-review` and `fail_level` to `error`. With the `github-check` and `github-pr-check` reporters, the default `level` of `error` fails the check for warnings too.
 
 ### `show_stats`
 
@@ -271,6 +280,55 @@ For more details, see [Linkspector configuration](https://github.com/UmbrellaDoc
 Default is `false`.
 
 **Note:** Enabling the `show_stats` option causes Linkspector to run twice: once for reporting and again to collect statistics. Using this will increase the total run time of the action.
+
+## Linkspector configuration
+
+Add a `.linkspector.yml` file to your repository to choose what Linkspector checks. For example:
+
+```yaml
+dirs:
+  - .
+excludedDirs:
+  - ./node_modules
+ignorePatterns:
+  - pattern: '^https://example\.com/skip/.*$'
+confirmNotFoundInBrowser: false
+```
+
+You can set these options:
+
+| Option | Description |
+| --- | --- |
+| [`files`](https://github.com/UmbrellaDocs/linkspector#files-to-check) | Files to check. Required if `dirs` is not set. |
+| [`dirs`](https://github.com/UmbrellaDocs/linkspector#directories-to-search) | Directories to search for files. Required if `files` is not set. |
+| [`excludedFiles`](https://github.com/UmbrellaDocs/linkspector#excluded-files) | Files to skip. |
+| [`excludedDirs`](https://github.com/UmbrellaDocs/linkspector#excluded-directories) | Directories to skip. |
+| [`fileExtensions`](https://github.com/UmbrellaDocs/linkspector#file-extensions) | File extensions to check. Default is `md`. |
+| [`baseUrl`](https://github.com/UmbrellaDocs/linkspector#base-url) | Base URL for relative links. |
+| [`ignorePatterns`](https://github.com/UmbrellaDocs/linkspector#ignore-patterns) | Regular expressions for URLs to skip. |
+| [`replacementPatterns`](https://github.com/UmbrellaDocs/linkspector#replacement-patterns) | Regular expressions to find and replace in URLs before checking them. |
+| [`aliveStatusCodes`](https://github.com/UmbrellaDocs/linkspector#alive-status-codes) | More HTTP status codes to accept as working. |
+| [`useGitIgnore`](https://github.com/UmbrellaDocs/linkspector#use-gitignore) | Follow `.gitignore` rules. Default is `true`. |
+| [`modifiedFilesOnly`](https://github.com/UmbrellaDocs/linkspector#check-modified-files-only) | Check only the files changed in the last commit. |
+| [`httpHeaders`](https://github.com/UmbrellaDocs/linkspector#http-headers) | HTTP headers to send to specific URLs. |
+| [`followRedirects`](https://github.com/UmbrellaDocs/linkspector#follow-redirects) | Follow redirects. If `false`, redirects are reported as errors. Default is `true`. |
+| [`timeout`](https://github.com/UmbrellaDocs/linkspector#timeout) | Request timeout in milliseconds. Default is `30000`. |
+| [`retryCount`](https://github.com/UmbrellaDocs/linkspector#retry-count) | Number of times to retry a request. Default is `3`. |
+| [`userAgent`](https://github.com/UmbrellaDocs/linkspector#user-agent) | Custom `User-Agent` string. |
+| [`ignoreSslErrors`](https://github.com/UmbrellaDocs/linkspector#ignore-ssl-errors) | Skip SSL certificate validation. |
+| [`checkGithubArchived`](https://github.com/UmbrellaDocs/linkspector#check-github-archived) | Report links to archived GitHub repositories as warnings. Same as the `check_archived` input. |
+| [`confirmNotFoundInBrowser`](https://github.com/UmbrellaDocs/linkspector#confirm-not-found-in-browser) | Open links that return 404 or 410 in Chrome before reporting them. Default is `true`. Set it to `false` for faster checks when you have many broken links. |
+
+To use a secret in `httpHeaders`, write it as `${AUTH_TOKEN}` in the configuration file and set the `AUTH_TOKEN` environment variable on the step:
+
+```yaml
+- name: Run linkspector
+  uses: umbrelladocs/action-linkspector@v1
+  env:
+    AUTH_TOKEN: ${{ secrets.AUTH_TOKEN }}
+```
+
+To skip individual links, use [ignore comments](https://github.com/UmbrellaDocs/linkspector#inline-ignore-comments) such as `<!-- linkspector-disable-next-line -->` in your Markdown files.
 
 ## Self-hosted and `arm64` runners
 
