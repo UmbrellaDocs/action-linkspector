@@ -43,6 +43,10 @@ inputs:
     description: Specify the path for the Linkspector YML configuration file.
     required: true
     default: .linkspector.yml
+  check_archived:
+    description: Report links to archived GitHub repositories as warnings [true,false].
+    required: false
+    default: "false"
   show_stats:
     description: Show statistics about the checked links.
     required: false
@@ -103,6 +107,7 @@ runs:
         INPUT_FAIL_LEVEL: ${{ env.INPUT_FAIL_LEVEL }}
         INPUT_REVIEWDOG_FLAGS: ${{ inputs.reviewdog_flags }}
         INPUT_CONFIG_FILE: ${{ inputs.config_file }}
+        INPUT_CHECK_ARCHIVED: ${{ inputs.check_archived }}
         INPUT_SHOW_STATS: ${{ inputs.show_stats }}
 branding:
   icon: link-2

@@ -105,8 +105,20 @@ echo '🔗💀 linkspector version:'
 linkspector --version
 echo '::endgroup::'
 
+# Linkspector uses GITHUB_TOKEN to avoid rate limits on github.com links and the
+# GitHub API. Keep a token that the user has set, and don't send a GitHub
+# Enterprise Server token to github.com.
+if [ -z "${GITHUB_TOKEN}" ] && [ "${GITHUB_SERVER_URL:-https://github.com}" = "https://github.com" ]; then
+  export GITHUB_TOKEN="${INPUT_GITHUB_TOKEN}"
+fi
+
+set -- -c "${INPUT_CONFIG_FILE}"
+if [ "${INPUT_CHECK_ARCHIVED}" = "true" ]; then
+  set -- "$@" --check-archived
+fi
+
 echo '::group:: Running linkspector with reviewdog 🐶 ...'
-linkspector check -c "${INPUT_CONFIG_FILE}" -j |
+linkspector check "$@" -j |
   reviewdog -f=rdjson \
     -name="${INPUT_TOOL_NAME}" \
     -reporter="${INPUT_REPORTER}" \
@@ -119,7 +131,7 @@ echo '::endgroup::'
 
 if [ "${INPUT_SHOW_STATS}" = "true" ]; then
   echo '::group:: Running linkspector stats ...'
-  linkspector check -c "${INPUT_CONFIG_FILE}" -s || true
+  linkspector check "$@" -s || true
   echo '::endgroup::'
 fi
 
